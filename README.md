@@ -29,7 +29,7 @@ Este repositório contém o código do **[xxx]**, uma aplicação desktop desenv
 | ---------- | --------- | ------ |
 | Luiz Felipe | `25107SFT077` | [@Luiz-DK](https://github.com/Luiz-DK) |
 | Kauã | `25107SFT065` | [@Kauabz1](https://github.com/Kauabz1)  |
-| Luiz Antonio | `[matrícula]` | [@luizcunha-go](https://github.com/luizcunha-go) |
+| Luiz Antonio | `25107SFT056` | [@luizcunha-go](https://github.com/luizcunha-go) |
  
 ---
  
