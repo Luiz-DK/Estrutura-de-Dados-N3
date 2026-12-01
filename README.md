@@ -28,7 +28,7 @@ Este repositório contém o código do **[xxx]**, uma aplicação desktop desenv
 | Integrante | Matrícula | GitHub |
 | ---------- | --------- | ------ |
 | Luiz Felipe | `[matrícula]` | [@Luiz-DK](https://github.com/Luiz-DK) |
-| Kauã | `[matrícula]` | [@Kauabz1](https://github.com/Kauabz1)  |
+| Kauã | `25107SFT065` | [@Kauabz1](https://github.com/Kauabz1)  |
 | Luiz Antonio | `[matrícula]` | [@luizcunha-go](https://github.com/luizcunha-go) |
  
 ---
