@@ -1,4 +1,3 @@
-=======
 #  Lista Duplamente Encadeada (Trabalho Final Acadêmico)
  
 [![UniRV](https://img.shields.io/badge/UniRV-Universidade%20de%20Rio%20Verde-red?style=for-the-badge)](#)
