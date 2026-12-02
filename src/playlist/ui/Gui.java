@@ -1,159 +1,139 @@
 package playlist.ui;
 
+import playlist.dlist.PlaylistException;
 import playlist.dlist.Track;
 import playlist.player.Player;
 
+import java.awt.BorderLayout;
+import java.awt.GridLayout;
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
-import javax.swing.SwingUtilities;
-import java.awt.BasicStroke;
-import java.awt.Dimension;
-import java.awt.Font;
-import java.awt.FontMetrics;
-import java.awt.Graphics;
-import java.awt.Graphics2D;
-import java.awt.Rectangle;
-import java.util.List;
+import javax.swing.JScrollPane;
 
-/**
- * Desenha a lista encadeada: duas linhas (início→fim e fim→início), nós com
- * título/ID, tags head/tail, caixas nil e duas setas entre vizinhos (next e prev).
- * A faixa atual fica destacada e acompanha o tema da interface.
- */
-public class StructurePanel extends JPanel {
+/** Interface gráfica principal do reprodutor. */
+public class Gui extends JFrame {
     private static final long serialVersionUID = 1L;
-    private static final int PAD = 16, LABEL_W = 108, NIL_W = 44, NIL_H = 30;
-    private static final int NODE_W = 156, NODE_H = 54, GAP = 56, ROW_H = 116;
 
     private final transient Player player;
-    private final transient PlayerPanel.Theme th;
+    private final StructurePanel structure = new StructurePanel();
+    private final JLabel status = new JLabel("Playlist vazia");
 
-    public StructurePanel(Player player, PlayerPanel.Theme th) {
+    public Gui(Player player) {
+        super("Reprodutor de Mídia");
         this.player = player;
-        this.th = th;
-        setOpaque(true);
-        setBackground(th.card);
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        setSize(900, 520);
+        setLocationByPlatform(true);
+
+        JPanel root = new JPanel(new BorderLayout(8, 8));
+        root.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
+
+        status.setBorder(BorderFactory.createEmptyBorder(4, 4, 4, 4));
+        root.add(status, BorderLayout.NORTH);
+
+        JScrollPane structureScroll = new JScrollPane(structure);
+        structureScroll.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);
+        root.add(structureScroll, BorderLayout.CENTER);
+
+        JPanel actions = new JPanel(new GridLayout(2, 5, 6, 6));
+        addAction(actions, "Adicionar no fim", () -> addTrack(false));
+        addAction(actions, "Adicionar no início", () -> addTrack(true));
+        addAction(actions, "Próxima", () -> player.next());
+        addAction(actions, "Anterior", () -> player.previous());
+        addAction(actions, "Tocar por ID", this::selectTrack);
+        addAction(actions, "Excluir", this::deleteTrack);
+        addAction(actions, "Subir", this::moveUp);
+        addAction(actions, "Descer", this::moveDown);
+        addAction(actions, "Alternar loop", () -> player.toggleLoop());
+        addAction(actions, "Atualizar", this::refresh);
+        root.add(actions, BorderLayout.SOUTH);
+
+        setContentPane(root);
+        refresh();
     }
 
-    private int nodeX(int i) {
-        return PAD + LABEL_W + NIL_W + GAP + i * (NODE_W + GAP);
+    private void addAction(JPanel panel, String text, Runnable action) {
+        JButton button = new JButton(text);
+        button.addActionListener(e -> runAction(action));
+        panel.add(button);
     }
 
-    /** Recalcula o tamanho (para a rolagem horizontal) e rola até a faixa atual. */
-    public void refreshStructure(int currentIdx) {
-        int n = player.count();
-        setPreferredSize(new Dimension(Math.max(520, nodeX(n) + NIL_W + PAD), 2 * ROW_H + 12));
-        revalidate();
-        repaint();
-        if (currentIdx >= 0) {
-            Rectangle r = new Rectangle(nodeX(currentIdx) - GAP, 0, NODE_W + 2 * GAP, 10);
-            SwingUtilities.invokeLater(() -> {
-                if (getVisibleRect().width > 0) scrollRectToVisible(r);
-            });
+    private void runAction(Runnable action) {
+        try {
+            action.run();
+            refresh();
+        } catch (PlaylistException ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage(), "Erro", JOptionPane.ERROR_MESSAGE);
         }
     }
 
-    @Override
-    protected void paintComponent(Graphics g0) {
-        super.paintComponent(g0);
-        Graphics2D g = (Graphics2D) g0.create();
-        PlayerPanel.smooth(g);
-        List<Track> fwd = player.forward();
-        if (fwd.isEmpty()) {
-            g.setColor(th.dim);
-            g.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 13));
-            g.drawString("Lista vazia:  head = nil,  tail = nil.", PAD, 50);
-            g.dispose();
-            return;
+    private void addTrack(boolean atHead) {
+        JTextField title = new JTextField();
+        JTextField artist = new JTextField();
+        JTextField seconds = new JTextField();
+        JPanel form = new JPanel(new GridLayout(3, 2, 6, 6));
+        form.add(new JLabel("Título:"));
+        form.add(title);
+        form.add(new JLabel("Artista:"));
+        form.add(artist);
+        form.add(new JLabel("Duração (segundos):"));
+        form.add(seconds);
+
+        if (JOptionPane.showConfirmDialog(this, form, "Adicionar faixa", JOptionPane.OK_CANCEL_OPTION,
+                JOptionPane.PLAIN_MESSAGE) != JOptionPane.OK_OPTION) return;
+
+        int duration;
+        try {
+            duration = Integer.parseInt(seconds.getText().trim());
+        } catch (NumberFormatException ex) {
+            throw new PlaylistException("A duração deve ser um número inteiro válido.");
         }
-        int cur = player.currentId();
-        drawRow(g, 4, "Início → fim", "percorre next", fwd, cur, false);
-        drawRow(g, 4 + ROW_H, "Fim → início", "percorre prev", player.backward(), cur, true);
-        g.dispose();
+        player.add(title.getText(), artist.getText(), duration, atHead);
     }
 
-    private void drawRow(Graphics2D g, int y0, String title, String sub,
-                         List<Track> row, int cur, boolean reverse) {
-        int n = row.size();
-        int nodeTop = y0 + 28;
-        int cy = nodeTop + NODE_H / 2;
+    private void selectTrack() {
+        Integer id = askId("ID da faixa:");
+        if (id != null) player.select(id);
+    }
 
-        int nilLeft = PAD + LABEL_W;
-        drawNil(g, nilLeft, cy);
-        drawLinks(g, nilLeft + NIL_W, nodeX(0), cy);
-        for (int i = 0; i < n; i++) {
-            Track t = row.get(i);
-            drawNode(g, nodeX(i), nodeTop, t, t.getId() == cur);
-            drawLinks(g, nodeX(i) + NODE_W, nodeX(i + 1), cy);
+    private void deleteTrack() {
+        Integer id = askId("ID da faixa a excluir:");
+        if (id != null) player.delete(id);
+    }
+
+    private void moveUp() {
+        Integer id = askId("ID da faixa a subir:");
+        if (id != null) player.moveUp(id);
+    }
+
+    private void moveDown() {
+        Integer id = askId("ID da faixa a descer:");
+        if (id != null) player.moveDown(id);
+    }
+
+    private Integer askId(String prompt) {
+        String value = JOptionPane.showInputDialog(this, prompt);
+        if (value == null) return null;
+        try {
+            return Integer.parseInt(value.trim());
+        } catch (NumberFormatException ex) {
+            throw new PlaylistException("O ID deve ser um número inteiro válido.");
         }
-        drawNil(g, nodeX(n), cy);
+    }
 
-        g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 11));
-        g.setColor(th.accent);
-        FontMetrics fm = g.getFontMetrics();
-        int ty = nodeTop - 7;
-        if (n == 1) {
-            String s = "head / tail";
-            g.drawString(s, nodeX(0) + (NODE_W - fm.stringWidth(s)) / 2, ty);
+    private void refresh() {
+        structure.update(player.forward(), player.backward(), player.currentId());
+        if (player.isEmpty()) {
+            status.setText("Playlist vazia | Loop: " + (player.isLoop() ? "ON" : "OFF"));
         } else {
-            String first = reverse ? "tail" : "head";
-            String last = reverse ? "head" : "tail";
-            g.drawString(first, nodeX(0) + 4, ty);
-            g.drawString(last, nodeX(n - 1) + NODE_W - 4 - fm.stringWidth(last), ty);
+            Track track = player.current();
+            status.setText("Tocando: #" + track.getId() + " " + track.getTitle()
+                    + " — " + track.getArtist() + " [" + Player.format(track.getSeconds()) + "]"
+                    + " | Faixas: " + player.count() + " | Loop: " + (player.isLoop() ? "ON" : "OFF"));
         }
-
-        int vx = Math.max(0, getVisibleRect().x);
-        g.setColor(th.card);
-        g.fillRect(vx, y0, PAD + LABEL_W - 4, ROW_H - 8);
-        g.setColor(th.text);
-        g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 13));
-        g.drawString(title, vx + PAD, cy - 2);
-        g.setColor(th.dim);
-        g.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 11));
-        g.drawString(sub, vx + PAD, cy + 14);
-    }
-
-    private void drawNil(Graphics2D g, int x, int cy) {
-        g.setColor(th.card);
-        g.fillRoundRect(x, cy - NIL_H / 2, NIL_W, NIL_H, 8, 8);
-        g.setColor(th.nodeBorder);
-        g.setStroke(new BasicStroke(1f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER, 10f,
-                new float[]{3f, 3f}, 0f));
-        g.drawRoundRect(x, cy - NIL_H / 2, NIL_W, NIL_H, 8, 8);
-        g.setStroke(new BasicStroke(1f));
-        g.setColor(th.dim);
-        g.setFont(new Font(Font.SANS_SERIF, Font.ITALIC, 12));
-        FontMetrics fm = g.getFontMetrics();
-        g.drawString("nil", x + (NIL_W - fm.stringWidth("nil")) / 2, cy + 4);
-    }
-
-    private void drawNode(Graphics2D g, int x, int y, Track t, boolean current) {
-        g.setColor(current ? th.curFill : th.nodeFill);
-        g.fillRoundRect(x, y, NODE_W, NODE_H, 14, 14);
-        g.setColor(current ? th.curBorder : th.nodeBorder);
-        g.setStroke(new BasicStroke(current ? 2.2f : 1.2f));
-        g.drawRoundRect(x, y, NODE_W, NODE_H, 14, 14);
-        g.setStroke(new BasicStroke(1f));
-
-        g.setColor(th.text);
-        g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 13));
-        g.drawString(PlayerPanel.fit(t.getTitle(), g.getFontMetrics(), NODE_W - 20), x + 10, y + 22);
-        g.setColor(current ? th.curBorder : th.dim);
-        g.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 11));
-        g.drawString("#" + t.getId() + "  ·  " + (current ? "tocando" : Player.format(t.getSeconds())),
-                x + 10, y + 40);
-    }
-
-    private void drawLinks(Graphics2D g, int x1, int x2, int cy) {
-        g.setColor(th.arrow);
-        g.setStroke(new BasicStroke(1.5f));
-        arrow(g, x1 + 3, x2 - 3, cy - 7);
-        arrow(g, x2 - 3, x1 + 3, cy + 7);
-        g.setStroke(new BasicStroke(1f));
-    }
-
-    private void arrow(Graphics2D g, int xFrom, int xTo, int y) {
-        g.drawLine(xFrom, y, xTo, y);
-        int d = xTo > xFrom ? -1 : 1;
-        g.fillPolygon(new int[]{xTo, xTo + d * 7, xTo + d * 7}, new int[]{y, y - 4, y + 4}, 3);
     }
 }
