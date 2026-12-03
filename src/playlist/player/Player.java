@@ -40,17 +40,19 @@ public class Player {
         return t.getId();
     }
 
-    /** Exclui uma faixa; se for a atual, o cursor se ajusta antes da remoção. */
+    /** Exclui uma faixa; se for a atual, o cursor passa ao próximo (ou ao anterior, se era a cauda). */
     public void delete(int id) {
         if (list.isEmpty()) throw new PlaylistException("A playlist está vazia.");
         Node n = list.find(id);
         if (n == null) throw new PlaylistException("Faixa não encontrada.");
         if (n == current) {
-            current = (n.getNext() != null) ? n.getNext() : n.getPrev(); // pode ficar null
+            // Deve ser feito antes do unlink, que zera prev/next do nó. Fica null se a lista esvaziar.
+            current = (n.getNext() != null) ? n.getNext() : n.getPrev();
         }
         list.unlink(n);
     }
 
+    // O cursor referencia o nó, não a posição: reordenar não o invalida.
     public void moveUp(int id) { list.moveUp(id); }
     public void moveDown(int id) { list.moveDown(id); }
 
@@ -59,6 +61,7 @@ public class Player {
         return current.getData();
     }
 
+    /** ID da faixa atual, ou 0 se a playlist estiver vazia (IDs reais começam em 1). */
     public int currentId() { return current == null ? 0 : current.getData().getId(); }
 
     /** Avança usando next; com loop, volta à cabeça no fim. */
