@@ -1,6 +1,10 @@
 package playlist.dlist;
 
-/** Nó da lista duplamente encadeada: dado + referências para anterior e próximo. */
+/**
+ * Nó da lista duplamente encadeada: dado + referências para anterior e próximo.
+ * As referências são package-private de propósito: só a {@link DoublyLinkedList}
+ * pode religar nós; o restante do código apenas as lê pelos getters.
+ */
 public class Node {
     private final Track data;
     Node prev;
