@@ -46,7 +46,7 @@ public class DoublyLinkedList {
         return n;
     }
 
-    /** Busca linear por ID; devolve null se não achar. */
+    /** Busca linear por ID em O(n); devolve null se não achar. */
     public Node find(int id) {
         for (Node n = head; n != null; n = n.next) {
             if (n.getData().getId() == id) return n;
@@ -74,7 +74,7 @@ public class DoublyLinkedList {
         size--;
     }
 
-    /** Localiza por ID e remove. */
+    /** Localiza por ID (O(n)) e remove o nó (O(1)). */
     public void remove(int id) {
         if (isEmpty()) throw new PlaylistException("A playlist está vazia.");
         Node n = find(id);
@@ -82,7 +82,10 @@ public class DoublyLinkedList {
         unlink(n);
     }
 
-    /** Troca a (anterior) com b (posterior), com a.next == b, religando os ponteiros. */
+    /**
+     * Troca dois nós vizinhos religando apenas ponteiros (os dados não são copiados).
+     * Pré-condição: a.next == b.
+     */
     private void swapAdjacent(Node a, Node b) {
         Node pa = a.prev;
         Node nb = b.next;
@@ -94,6 +97,7 @@ public class DoublyLinkedList {
         if (nb != null) nb.prev = a; else tail = a;
     }
 
+    /** Sobe a faixa uma posição (em direção à cabeça). */
     public void moveUp(int id) {
         Node n = find(id);
         if (n == null) throw new PlaylistException("Faixa não encontrada.");
@@ -101,6 +105,7 @@ public class DoublyLinkedList {
         swapAdjacent(n.prev, n);
     }
 
+    /** Desce a faixa uma posição (em direção à cauda). */
     public void moveDown(int id) {
         Node n = find(id);
         if (n == null) throw new PlaylistException("Faixa não encontrada.");
