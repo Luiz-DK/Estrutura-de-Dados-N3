@@ -55,7 +55,7 @@ public class Gui extends JFrame {
             UIManager.setLookAndFeel(UIManager.getCrossPlatformLookAndFeelClassName());
         } catch (Exception ignored) { }
 
-        // Faixas de demonstração (remova se quiser começar com a playlist vazia).
+        // Faixas de demonstração para a primeira execução.
         if (player.isEmpty()) {
             player.add("Midnight Drive", "Neon Waves", 215, false);
             player.add("Blue Horizon", "Aurora Lane", 187, false);
@@ -87,24 +87,29 @@ public class Gui extends JFrame {
 class PlayerPanel extends JPanel {
     private static final long serialVersionUID = 1L;
 
-    // =====================================================================
-    //  TEMAS
-    // =====================================================================
+    /** Cores fixas da paleta, iguais nos dois temas (capa da playlist e texto sobre o selo ciano). */
+    private static final Color PINK = new Color(0xF472B6);
+    private static final Color NAVY = new Color(0x0F172A);
+
+    // ===== TEMAS =====
     /** Conjunto de cores de um tema. */
     private static final class Theme {
+        // Paleta base: #0F172A (marinho), #7C3AED (violeta), #22D3EE (ciano), #F472B6 (rosa), #F8FAFC (gelo).
+        // Os demais tons (superfícies, bordas, texto secundário) são variações dessas cores.
         static final Theme DARK = new Theme("Escuro",
-                0x0E1013, 0x0A0B0E, 0x13151A, 0x181B21, 0x22262E, 0x242932, 0x333945,
-                0x6C63FF, 0x22C55E, 0xF1F3F5, 0x8D95A3, 0x363C47, 0x252A33,
-                0x1E222A, 0x4A5262, 0x2A2560, 0x7C6BFF, 0x9AA3B2, 0x4ADE80, 0xF87171);
+                0x0F172A, 0x0B1120, 0x131C33, 0x1A2440, 0x26335A, 0x1F2B4D, 0x2F3E6B,
+                0x7C3AED, 0x22D3EE, 0xF8FAFC, 0x94A3B8, 0x334155, 0x2A3656,
+                0x1A2440, 0x475569, 0x2E1A5E, 0x22D3EE, 0xF472B6, 0x22D3EE, 0xF472B6);
         static final Theme LIGHT = new Theme("Claro",
-                0xF3F4F9, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xEEF0F7, 0xE9EBF1, 0xDADDE6,
-                0x5B4DF0, 0x16A34A, 0x161922, 0x6B7280, 0xD5D9E2, 0xE3E6EC,
-                0xF4F5FA, 0xA3AAB8, 0xE6E3FF, 0x5B4DF0, 0x4B5563, 0x15803D, 0xDC2626);
+                0xF8FAFC, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xEDE9FE, 0xE2E8F0, 0xCBD5E1,
+                0x7C3AED, 0x0891B2, 0x0F172A, 0x64748B, 0xCBD5E1, 0xE2E8F0,
+                0xF1F5F9, 0x94A3B8, 0xEDE9FE, 0x7C3AED, 0xDB2777, 0x0E7490, 0xDB2777);
 
         final String name;
         final Color bg, side, panel, card, cardHover, btn, btnHover, accent, accentOn, text, dim,
                 track, border, nodeFill, nodeBorder, curFill, curBorder, arrow, ok, err;
 
+        /** Os valores de cor seguem a mesma ordem dos campos declarados acima. */
         Theme(String name, int bg, int side, int panel, int card, int cardHover, int btn, int btnHover,
               int accent, int accentOn, int text, int dim, int track, int border,
               int nodeFill, int nodeBorder, int curFill, int curBorder, int arrow, int ok, int err) {
@@ -121,17 +126,15 @@ class PlayerPanel extends JPanel {
         }
     }
 
-    // =====================================================================
-    //  ESTADO
-    // =====================================================================
+    // ===== ESTADO =====
     private final transient Player player;
     private final transient Consumer<JMenuBar> menuHost;
-    private final Timer ticker;                 // simula a passagem do tempo
+    private final Timer ticker;
     private final DefaultListModel<Track> listModel = new DefaultListModel<>();
 
     private Theme th;
     private String view = "library";            // tela atual: home | library | structure
-    private String searchText = "";             // filtro da busca
+    private String searchText = "";
     private boolean playing = false;
     private int elapsed = 0;                    // segundos tocados da faixa atual
     private boolean mute = false;
@@ -193,9 +196,8 @@ class PlayerPanel extends JPanel {
         UIManager.put("Menu.selectionForeground", Color.WHITE);
     }
 
-    // =====================================================================
-    //  CONSTRUÇÃO DA INTERFACE
-    // =====================================================================
+    // ===== CONSTRUÇÃO DA INTERFACE =====
+    /** Recria toda a árvore de componentes (necessário porque as cores são fixadas na criação). */
     private void rebuild() {
         removeAll();
         setBackground(th.bg);
@@ -205,10 +207,10 @@ class PlayerPanel extends JPanel {
 
         JPanel top = new JPanel(new BorderLayout());
         top.setBackground(th.bg);
-        top.add(buildSidebar(), BorderLayout.WEST);     // navegação
-        top.add(buildMain(), BorderLayout.CENTER);      // busca + telas
+        top.add(buildSidebar(), BorderLayout.WEST);
+        top.add(buildMain(), BorderLayout.CENTER);
         add(top, BorderLayout.CENTER);
-        add(buildBottom(), BorderLayout.SOUTH);         // player + status
+        add(buildBottom(), BorderLayout.SOUTH);
         cards.show(views, view);
         revalidate();
         repaint();
@@ -348,7 +350,6 @@ class PlayerPanel extends JPanel {
                 BorderFactory.createEmptyBorder(18, 14, 16, 14)));
         side.setPreferredSize(new Dimension(224, 0));
 
-        // logo
         JPanel logo = new JPanel(new BorderLayout(10, 0));
         logo.setOpaque(false);
         CoverArt logoArt = new CoverArt(34, 9, true);
@@ -589,11 +590,8 @@ class PlayerPanel extends JPanel {
         return south;
     }
 
-    // =====================================================================
-    //  EVENTOS (como ligar cliques e mudanças aos componentes)
-    // =====================================================================
+    // ===== EVENTOS =====
     private void wireEvents() {
-        // Cada botão recebe um ActionListener (lambda). Ex.: clique em Play chama togglePlay().
         btnPlay.addActionListener(e -> togglePlay());
         btnStop.addActionListener(e -> stopPlayback());
         btnNext.addActionListener(e -> skip(true));
@@ -621,7 +619,6 @@ class PlayerPanel extends JPanel {
         }));
         btnDel.addActionListener(e -> withSelected(this::deleteTrack));
 
-        // Busca: filtra a grade da biblioteca enquanto o usuário digita
         search.getDocument().addDocumentListener(new DocumentListener() {
             private void changed() {
                 searchText = search.getText();
@@ -651,7 +648,7 @@ class PlayerPanel extends JPanel {
             }
         });
 
-        // Duplo clique em um card toca a faixa (Player.select -> find(id) na lista encadeada)
+        // Duplo clique toca a faixa: Player.select localiza o nó por ID na lista encadeada.
         listView.addMouseListener(new MouseAdapter() {
             @Override public void mouseClicked(MouseEvent e) {
                 if (e.getClickCount() == 2) playSelected();
@@ -678,9 +675,7 @@ class PlayerPanel extends JPanel {
         if ("structure".equals(key)) SwingUtilities.invokeLater(() -> structure.refreshStructure());
     }
 
-    // =====================================================================
-    //  LÓGICA DE REPRODUÇÃO
-    // =====================================================================
+    // ===== LÓGICA DE REPRODUÇÃO =====
     private void togglePlay() {
         if (player.isEmpty()) {
             setStatus("A playlist está vazia. Adicione uma faixa.", true);
@@ -720,6 +715,7 @@ class PlayerPanel extends JPanel {
         });
     }
 
+    /** Move o progresso para o segundo indicado, limitado entre 0 e a duração da faixa. */
     private void seek(int seconds) {
         if (player.isEmpty()) return;
         elapsed = Math.max(0, Math.min(seconds, player.current().getSeconds()));
@@ -777,16 +773,10 @@ class PlayerPanel extends JPanel {
         updatingUi = false;
     }
 
-    /**
-     * GANCHO DE ÁUDIO: aqui você aplicaria volumeLevel ao áudio real
-     * (ex.: FloatControl MASTER_GAIN de um javax.sound.sampled.Clip).
-     * Na versão simulada não há som, então o método não faz nada.
-     */
+    /** Ponto de extensão: aplicaria volumeLevel ao áudio real (a reprodução é simulada, então é vazio). */
     private void applyVolume() { }
 
-    // =====================================================================
-    //  AÇÕES DE PLAYLIST
-    // =====================================================================
+    // ===== AÇÕES DE PLAYLIST =====
     private void addTrackDialog(boolean atHead) {
         JTextField title = new JTextField(20);
         JTextField artist = new JTextField(20);
@@ -868,13 +858,12 @@ class PlayerPanel extends JPanel {
         });
     }
 
-    // =====================================================================
-    //  ATUALIZAÇÃO DA TELA
-    // =====================================================================
+    // ===== ATUALIZAÇÃO DA TELA =====
+    /** Sincroniza todos os componentes com o estado atual do Player e do reprodutor simulado. */
     private void refreshAll() {
         refreshList();
         refreshHero();
-        refreshPlayerBar();
+        refreshSidebarCount();
         refreshInfo();
         btnLoop.setText(player.isLoop() ? "Loop: ON" : "Loop: OFF");
         btnLoop.setForeground(player.isLoop() ? th.accentOn : th.text);
@@ -967,7 +956,7 @@ class PlayerPanel extends JPanel {
         heroCard.repaint();
     }
 
-    private void refreshPlayerBar() {
+    private void refreshSidebarCount() {
         int n = player.count();
         lblSideSub.setText(n + (n == 1 ? " faixa" : " faixas"));
     }
@@ -1007,9 +996,7 @@ class PlayerPanel extends JPanel {
         lblMsg.setText((err ? "ERRO: " : "OK: ") + msg);
     }
 
-    // =====================================================================
-    //  UTILITÁRIOS
-    // =====================================================================
+    // ===== UTILITÁRIOS =====
     /** Executa e mostra erro de regra de negócio na barra de status (nunca derruba a GUI). */
     private void guard(Runnable r) {
         try {
@@ -1055,12 +1042,16 @@ class PlayerPanel extends JPanel {
         return s + "…";
     }
 
-    /** Cores do gradiente da capa de uma faixa (determinístico pelo ID). */
+    /** Pares de cores (início, fim) do gradiente das capas, todos tirados da paleta. */
+    private static final Color[][] COVER_GRADIENTS = {
+            {new Color(0x7C3AED), new Color(0xF472B6)},
+            {new Color(0x22D3EE), new Color(0x7C3AED)},
+            {new Color(0xF472B6), new Color(0x7C3AED)},
+            {new Color(0x22D3EE), new Color(0xF472B6)}};
+
+    /** Gradiente da capa de uma faixa: determinístico pelo ID, alternando entre os pares da paleta. */
     private static Color[] coverColors(int id) {
-        float hue = (id * 0.61803f) % 1f;
-        return new Color[]{
-                Color.getHSBColor(hue, 0.62f, 0.88f),
-                Color.getHSBColor((hue + 0.13f) % 1f, 0.75f, 0.58f)};
+        return COVER_GRADIENTS[Math.floorMod(id, COVER_GRADIENTS.length)];
     }
 
     /** accent != null pinta o botão com essa cor (texto branco); null usa o botão neutro do tema. */
@@ -1093,9 +1084,7 @@ class PlayerPanel extends JPanel {
         sp.getVerticalScrollBar().setUnitIncrement(24);
     }
 
-    // =====================================================================
-    //  COMPONENTES CUSTOMIZADOS
-    // =====================================================================
+    // ===== COMPONENTES CUSTOMIZADOS =====
     private static void smooth(Graphics2D g) {
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
@@ -1106,7 +1095,7 @@ class PlayerPanel extends JPanel {
         Color c1, c2;
         if (playlistIcon) {
             c1 = th.accent;
-            c2 = new Color(0x9B5CFF);
+            c2 = PINK;
         } else if (t == null) {
             c1 = th.btn;
             c2 = th.track;
@@ -1248,7 +1237,7 @@ class PlayerPanel extends JPanel {
                 int d = 36, bx = cx + size - d - 8, by = cy + size - d - 8;
                 g.setColor(th.accentOn);
                 g.fillOval(bx, by, d, d);
-                g.setColor(Color.WHITE);
+                g.setColor(NAVY);
                 g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 13));
                 String s = playing ? "❚❚" : "►";
                 FontMetrics fm = g.getFontMetrics();
@@ -1395,7 +1384,7 @@ class PlayerPanel extends JPanel {
         @Override public void paintThumb(Graphics g) {
             Graphics2D g2 = (Graphics2D) g.create();
             smooth(g2);
-            g2.setColor(slider.isEnabled() ? Color.WHITE : new Color(0x9AA3B2));
+            g2.setColor(slider.isEnabled() ? Color.WHITE : new Color(0x94A3B8));
             g2.fillOval(thumbRect.x, thumbRect.y, 14, 14);
             g2.setColor(new Color(0, 0, 0, 40));
             g2.drawOval(thumbRect.x, thumbRect.y, 14, 14);
