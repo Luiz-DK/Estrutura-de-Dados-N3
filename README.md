@@ -5,7 +5,7 @@
 [![Curso](https://img.shields.io/badge/Curso-Engenharia%20de%20Software-orange?style=for-the-badge)](#)
 [![Atividade](https://img.shields.io/badge/Atividade-Trabalho%20Final-brightgreen?style=for-the-badge)](#)
 [![Estrutura](https://img.shields.io/badge/Estrutura-Lista%20Duplamente%20Encadeada-lightgrey?style=for-the-badge)](#)
-[![Status](https://img.shields.io/badge/Status-Em%20Desenvolvimento-yellow?style=for-the-badge)](#)
+[![Status](https://img.shields.io/badge/Status-Concluido-brightgreen?style=for-the-badge)](#)
  
 Este repositório contém o código de uma **Lista Duplamente Encadeada** aplicada a um reprodutor de músicas, uma aplicação desktop desenvolvida como Trabalho Final da disciplina de **Estrutura de Dados 1** da **Universidade de Rio Verde (UniRV)**.
 
